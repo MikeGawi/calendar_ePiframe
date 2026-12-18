@@ -14,6 +14,7 @@ from calendar_ePiframe.google_calendar import CalendarClient, CalendarError
 from epiframe.plugins.base import PluginContext
 from epiframe.plugins.problems import ProblemStore
 from epiframe.plugins.schedule import Schedule
+from epiframe.plugins.testing import MakePlugin, MakeTile, check_plugin
 from epiframe.tiles.model import Tile, TileSize
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -66,6 +67,11 @@ def client(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
 def plugin(folder: Path, now: list[datetime]) -> Plugin:
     context = PluginContext(folder, logging.getLogger("test.calendar"), GlobalConfig())
     return Plugin(context)
+
+
+def test_plugin_checks(make_plugin: MakePlugin, make_tile: MakeTile) -> None:
+    """The checks of ePiframe for every plugin: every tile size in every theme."""
+    check_plugin(make_plugin(calendar_id="family@example.com"), make_tile)
 
 
 def test_metadata(plugin: Plugin) -> None:

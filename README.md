@@ -2,6 +2,8 @@
 
 # Calendar_ePiframe
 
+<img src="https://raw.githubusercontent.com/MikeGawi/calendar_ePiframe/badges/tests.svg" alt="tests"> <img src="https://raw.githubusercontent.com/MikeGawi/calendar_ePiframe/badges/coverage.svg" alt="coverage"> <img src="https://raw.githubusercontent.com/MikeGawi/calendar_ePiframe/badges/ruff.svg" alt="ruff"> <img src="https://raw.githubusercontent.com/MikeGawi/calendar_ePiframe/badges/mypy.svg" alt="mypy"> <img src="https://raw.githubusercontent.com/MikeGawi/calendar_ePiframe/badges/epiframe.svg" alt="ePiframe">
+
 Shows the next events of Google Calendars in a tile on [ePiframe](https://github.com/MikeGawi/ePiframe).
 
 This plugin has been created with the [ePiframe_plugin](https://github.com/MikeGawi/ePiframe_plugin) template.
@@ -110,7 +112,8 @@ WebUI or `sudo systemctl restart ePiframe`) and place the tile on the *Tiles* pa
 
 ## Development
 
-The tests run in the ePiframe environment (a checkout of ePiframe 2.4 or newer, set up with `uv sync`):
+The tests run in the ePiframe environment (a checkout of ePiframe 2.4 or newer, set up with `uv sync`; the test
+fixtures are in `epiframe.plugins.testing`):
 
 ```
 cd <ePiframe checkout>/plugins
@@ -121,7 +124,9 @@ uv run --project ../.. pytest --cov
 (cd .. && uv run --project .. mypy --config-file calendar_ePiframe/pyproject.toml -p calendar_ePiframe)
 ```
 
-The [workflow](.github/workflows/ci.yml) runs the same on every push and pull request.
+The [workflow](.github/workflows/plugin.yml) runs the same on every push and pull request (the shared workflow of
+[ePiframe_plugin](https://github.com/MikeGawi/ePiframe_plugin/blob/master/docs/SETUP.md#ci-and-badges)) and keeps
+the badges up to date.
 
 ## License
 

@@ -1,0 +1,27 @@
+name: Plugin
+
+# ruff, mypy and pytest (with the coverage threshold of pyproject.toml) against
+# ePiframe, and the README badges: the shared workflow of the plugin template
+# (https://github.com/MikeGawi/ePiframe_plugin/blob/master/docs/SETUP.md#ci-and-badges).
+on:
+  pull_request:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: plugin-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    uses: MikeGawi/ePiframe_plugin/.github/workflows/plugin-ci.yml@master
+    with:
+      plugin: calendar_ePiframe
+      # the ePiframe the plugin is checked with (v2.4 until ePiframe 2.4 is released)
+      epiframe-ref: v2.4
+    permissions:
+      contents: write  # the badges branch

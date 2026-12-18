@@ -1,5 +1,5 @@
 # Tool settings only: the plugin runs in the ePiframe environment (ePiframe 2.4+),
-# the tests too (see .github/workflows/ci.yml and README.md "Development").
+# the tests too (see .github/workflows/plugin.yml and README.md "Development").
 
 [tool.ruff]
 target-version = "py311"
@@ -32,6 +32,8 @@ ignore_missing_imports = true
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = ["-ra", "--strict-markers", "--strict-config"]
+# the name of the plugin folder on the frame: the tests import the plugin so
+epiframe_plugin = "calendar_ePiframe"
 
 [tool.coverage.run]
 branch = true
