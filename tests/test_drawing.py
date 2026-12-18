@@ -1,4 +1,4 @@
-from datetime import date, datetime
+from datetime import date
 
 import pytest
 from PIL import Image
@@ -14,7 +14,6 @@ from calendar_ePiframe.drawing import (
     first_fitting,
     fitting,
     items_of,
-    note_text,
     text_size,
 )
 from epiframe import fonts
@@ -78,13 +77,6 @@ def test_first_fitting() -> None:
     assert first_fitting(texts, font, widths[1]) == "Thu, 17 Dec"
     assert first_fitting(texts, font, widths[2]) == "Thu"
     assert first_fitting(texts, font, 20).endswith("…")
-
-
-def test_note_text() -> None:
-    fetched = datetime(2026, 12, 15, 7, 30).astimezone()
-
-    assert note_text(fetched, "en", EN) == "as of 15 Dec 7:30"
-    assert note_text(fetched, "pl", phrases("pl")) == "stan na 15 gru 7:30"
 
 
 # ----------------------------------------------------------------- fitting

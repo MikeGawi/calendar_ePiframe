@@ -9,6 +9,10 @@ import sys
 import time
 from pathlib import Path
 
+import pytest
+
+from epiframe.config import paths
+
 PACKAGE = "calendar_ePiframe"
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -19,3 +23,10 @@ if PACKAGE not in sys.modules:
 
 os.environ["TZ"] = "Europe/Warsaw"
 time.tzset()
+
+
+@pytest.fixture(autouse=True)
+def problems_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """``report_problem()`` writes to ePiframe's data folder: a file of the test."""
+    problems = str(tmp_path / "plugin_problems.json")
+    monkeypatch.setattr(paths, "PLUGIN_PROBLEMS_FILE", problems)

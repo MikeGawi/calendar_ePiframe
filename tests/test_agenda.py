@@ -12,7 +12,6 @@ from calendar_ePiframe.agenda import (
     agenda,
     merged,
     phrases,
-    time_text,
 )
 from epiframe.tiles.names import LANGUAGES
 
@@ -75,10 +74,6 @@ def test_ended() -> None:
 )
 def test_json(event: Event) -> None:
     assert Event.from_json(event.to_json()) == event
-
-
-def test_time_text() -> None:
-    assert time_text(at(0, 9, 5)) == "9:05"
 
 
 # -------------------------------------------------------------------- agenda
@@ -152,7 +147,16 @@ def test_cache(tmp_path: Path) -> None:
     assert "Kawa" in cache.path.read_text()
 
 
-@pytest.mark.parametrize("content", [None, "broken", "[]", '{"fetched": "x"}'])
+@pytest.mark.parametrize(
+    "content",
+    [
+        None,
+        "broken",
+        "[]",
+        '{"fetched": "x"}',
+        '{"fetched": "2026-12-15T10:00:00+01:00", "data": [{"title": "x"}]}',
+    ],
+)
 def test_no_cache(tmp_path: Path, content: str | None) -> None:
     path = tmp_path / "events.json"
     if content is not None:
@@ -173,4 +177,3 @@ def test_phrases_of_all_languages_of_epiframe() -> None:
     assert set(PHRASES) == set(LANGUAGES)
     for texts in PHRASES.values():
         assert "{count}" in texts.more
-        assert "{when}" in texts.as_of

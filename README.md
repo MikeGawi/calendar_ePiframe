@@ -31,7 +31,9 @@ This plugin has been created with the [ePiframe_plugin](https://github.com/MikeG
   day) is put on the photo without a new photo, within the working hours, on e-Paper not more often than
   `overlay_interval` of ePiframe; a small change on a black and white Waveshare panel gets a partial refresh.
 * Without the internet (or when any calendar can't be read) the last events are shown, with "as of 15 Dec 18:00"
-  once they are older than two refreshes.
+  once they are older than two refreshes. The problem is shown at once on the *Diagnostics* page of the WebUI, in
+  `epiframe doctor` and in the problem entity of Home Assistant, and comes to the Telegram chat of `notify_chat_id`
+  when it has lasted an hour.
 * *Tools → Refresh Calendar* in the WebUI (also `/calendar` in the Telegram bot and `/api/action=calendar`) reads
   the calendars at once and shows them: an error says what is wrong.
 

@@ -5,20 +5,23 @@ The service reads the events every ``refresh_minutes`` and at midnight
 draws them in the tile placed on the *Tiles* page (:meth:`Plugin.draw_tile`).
 The events of all the calendars (``calendar_id``: IDs separated with commas)
 are drawn together. When any calendar can't be read, the last events of all
-are drawn with "as of" (none goes missing without a word).
+are drawn with "as of" (none goes missing without a word) and the problem is
+reported to ePiframe (the diagnostics, Home Assistant, Telegram after an hour).
 """
 
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING
 
 from epiframe.config.property import ConfigProperty, PropertyType
+from epiframe.plugins import google
 from epiframe.plugins.base import Plugin as PluginBase
 from epiframe.plugins.schedule import Schedule
 from epiframe.tiles.model import Tile, TileSize
+from epiframe.tiles.names import as_of_text
 from epiframe.web.extensions import Action
 
 from .agenda import DAY, Cache, Day, Event, agenda, merged, phrases
-from .drawing import CalendarPainter, note_text
+from .drawing import CalendarPainter
 from .google_calendar import CalendarClient, CalendarError
 
 if TYPE_CHECKING:
@@ -70,7 +73,7 @@ class Plugin(PluginBase):
 
     @property
     def key_file(self) -> str:
-        return self.config.get("key_file") or self.global_config.get("drive_key_file")
+        return google.key_file(self.config.get("key_file"), self.global_config)
 
     @property
     def calendar_ids(self) -> list[str]:
@@ -90,6 +93,7 @@ class Plugin(PluginBase):
             self.update(now)
         except CalendarError as error:
             self.logger.error(f"Can't read the calendars: {error}")
+            self.report_problem(f"Can't read the calendars: {error}")
         self._shown = self._picture(now)
         return self._shown != before
 
@@ -105,6 +109,7 @@ class Plugin(PluginBase):
         ]
         events = merged(calendars, limit)
         self.cache.save(now, events)
+        self.report_success()
         return events
 
     def _picture(self, now: datetime) -> tuple[list[Day], str | None]:
@@ -120,8 +125,7 @@ class Plugin(PluginBase):
         late = timedelta(minutes=2 * self.config.getint("refresh_minutes"))
         if now - fetched <= late:
             return None
-        language = self.global_config.get("language")
-        return note_text(fetched.astimezone(), language, phrases(language))
+        return as_of_text(fetched.astimezone(), self.global_config.get("language"))
 
     # ------------------------------------------------------------------- tile
 

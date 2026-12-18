@@ -5,16 +5,17 @@ Calendar gives it) or timed (aware datetimes). The agenda starts today: days
 without events are left out (except today), all-day events and timed ones that
 began on an earlier day come first in their day, without a time; timed events
 that have ended are hidden. The events are kept in a file of the plugin folder
-(:class:`Cache`): the service fetches them, the photo update draws them.
+(:class:`Cache`, ePiframe's ``DataCache``): the service fetches them, the photo
+update draws them.
 """
 
-import json
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from epiframe.core.files import write_text_atomic
+from epiframe.plugins.network import DataCache
+from epiframe.tiles.names import time_text
 
 DAY = timedelta(days=1)
 
@@ -88,10 +89,6 @@ class Day:
     rows: list[Row] = field(default_factory=list)
 
 
-def time_text(moment: datetime) -> str:
-    return f"{moment.hour}:{moment.minute:02}"
-
-
 def agenda(events: list[Event], now: datetime, days: int) -> list[Day]:
     """The days from today on (``days`` of them) with their events."""
     today = now.date()
@@ -150,17 +147,17 @@ class Cache:
 
     def read(self) -> tuple[datetime | None, list[Event]]:
         """When the events were fetched and the events (``None``: never)."""
-        try:
-            data = json.loads(self.path.read_text())
-            fetched = datetime.fromisoformat(data["fetched"])
-            events = [Event.from_json(item) for item in data["events"]]
-        except (OSError, ValueError, KeyError, TypeError):
+        cached = DataCache(self.path).read()
+        if cached is None:
             return None, []
-        return fetched, events
+        try:
+            events = [Event.from_json(item) for item in cached.data]
+        except (ValueError, KeyError, TypeError):
+            return None, []
+        return cached.fetched, events
 
     def save(self, fetched: datetime, events: list[Event]) -> None:
-        data = {"fetched": fetched.isoformat(), "events": [e.to_json() for e in events]}
-        write_text_atomic(self.path, json.dumps(data, ensure_ascii=False, indent=1))
+        DataCache(self.path).save([event.to_json() for event in events], fetched)
 
 
 # ----------------------------------------------------------------- the texts
@@ -170,24 +167,19 @@ class Cache:
 class Phrases:
     no_events: str
     more: str  # {count}
-    as_of: str  # {when}
     untitled: str
 
 
 PHRASES = {
-    "en": Phrases("No events", "+{count} more", "as of {when}", "(No title)"),
-    "pl": Phrases("Brak wydarzeń", "+{count} więcej", "stan na {when}", "(Bez tytułu)"),
-    "de": Phrases("Keine Termine", "+{count} weitere", "Stand {when}", "(Kein Titel)"),
-    "fr": Phrases(
-        "Aucun événement", "+{count} autres", "données du {when}", "(Sans titre)"
-    ),
-    "es": Phrases("Sin eventos", "+{count} más", "datos de {when}", "(Sin título)"),
-    "it": Phrases(
-        "Nessun evento", "+{count} altri", "dati del {when}", "(Senza titolo)"
-    ),
-    "nl": Phrases("Geen afspraken", "+{count} meer", "stand {when}", "(Geen titel)"),
-    "pt": Phrases("Sem eventos", "+{count} mais", "dados de {when}", "(Sem título)"),
-    "cs": Phrases("Žádné události", "+{count} další", "stav k {when}", "(Bez názvu)"),
+    "en": Phrases("No events", "+{count} more", "(No title)"),
+    "pl": Phrases("Brak wydarzeń", "+{count} więcej", "(Bez tytułu)"),
+    "de": Phrases("Keine Termine", "+{count} weitere", "(Kein Titel)"),
+    "fr": Phrases("Aucun événement", "+{count} autres", "(Sans titre)"),
+    "es": Phrases("Sin eventos", "+{count} más", "(Sin título)"),
+    "it": Phrases("Nessun evento", "+{count} altri", "(Senza titolo)"),
+    "nl": Phrases("Geen afspraken", "+{count} meer", "(Geen titel)"),
+    "pt": Phrases("Sem eventos", "+{count} mais", "(Sem título)"),
+    "cs": Phrases("Žádné události", "+{count} další", "(Bez názvu)"),
 }
 
 

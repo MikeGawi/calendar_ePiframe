@@ -10,7 +10,7 @@ A day starts with its header ("Today, 15 Dec"; today inverted), then its events
 """
 
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date
 
 from PIL import ImageFont
 
@@ -20,7 +20,7 @@ from epiframe.tiles.model import Edge, Tile, TileSize
 from epiframe.tiles.paint import MIN_TEXT, SPACING, Box, Painter, shorten
 from epiframe.tiles.theme import Ink, text_on
 
-from .agenda import DAY, Day, Phrases, Row, time_text
+from .agenda import DAY, Day, Phrases, Row
 
 TEXT = 0.12  # the text size, of a cell
 MIN_SIZE = 16  # px: smaller is hard to read across a room
@@ -75,13 +75,6 @@ def first_fitting(texts: list[str], font: ImageFont.FreeTypeFont, width: int) ->
     """The first of ``texts`` that fits in ``width``, else the last one shortened."""
     found = next((text for text in texts if font.getlength(text) <= width), None)
     return found if found is not None else shorten(texts[-1], font, width)
-
-
-def note_text(fetched: datetime, code: str, texts: Phrases) -> str:
-    """``as of 15 Dec 18:00``."""
-    month = names.month_name(fetched, code, short=True)
-    day = names.language(code).date.format(day=fetched.day, month=month)
-    return texts.as_of.format(when=f"{day} {time_text(fetched)}")
 
 
 def items_of(days: list[Day]) -> list[Item]:

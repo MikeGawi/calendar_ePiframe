@@ -12,6 +12,7 @@ from calendar_ePiframe._plugin import CACHE_FILE, Plugin
 from calendar_ePiframe.agenda import Cache, Event
 from calendar_ePiframe.google_calendar import CalendarClient, CalendarError
 from epiframe.plugins.base import PluginContext
+from epiframe.plugins.problems import ProblemStore
 from epiframe.plugins.schedule import Schedule
 from epiframe.tiles.model import Tile, TileSize
 
@@ -163,14 +164,22 @@ def test_calendar_that_cant_be_read(
     plugin.refresh(MagicMock())
     client.events.side_effect = CalendarError("Calendar not found")
 
-    # the last events are shown
+    # the last events are shown, the problem is reported
     assert plugin.refresh(MagicMock()) is False
     assert "Can't read the calendars: Calendar not found" in caplog.messages
+    assert ProblemStore().problems()["calendar_ePiframe"].problem == (
+        "Can't read the calendars: Calendar not found"
+    )
 
     # after two refreshes they are shown "as of"
     now[0] = NOW + timedelta(minutes=61)
     assert plugin.refresh(MagicMock()) is True
     assert plugin._picture(now[0])[1] == "as of 15 Dec 10:30"
+
+    # read again: the problem ends
+    client.events.side_effect = None
+    plugin.refresh(MagicMock())
+    assert ProblemStore().problems() == {}
 
 
 # --------------------------------------------------------------------- tile

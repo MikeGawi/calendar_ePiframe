@@ -66,6 +66,7 @@ def test_events(client: CalendarClient, api: Any) -> None:
         ),
         Event("", date(2026, 12, 16), date(2026, 12, 17)),
     ]
+    assert api.last_request.timeout == 30
     query = api.last_request.qs
     assert query["timemin"] == [START.isoformat().lower()]
     assert query["timemax"] == [END.isoformat().lower()]
@@ -85,7 +86,7 @@ def test_no_events(client: CalendarClient, api: Any) -> None:
     [
         (404, f"Calendar {CALENDAR} not found: share it with {ACCOUNT}"),
         (403, "No access: turn on the Google Calendar API"),
-        (500, "Google Calendar answered 500: oops"),
+        (500, f"Google Calendar: {URL} answered 500: oops"),
     ],
 )
 def test_errors(client: CalendarClient, api: Any, status: int, message: str) -> None:
@@ -98,7 +99,7 @@ def test_errors(client: CalendarClient, api: Any, status: int, message: str) -> 
 def test_no_connection(client: CalendarClient, api: Any) -> None:
     api.get(URL, exc=requests.ConnectionError("no network"))
 
-    with pytest.raises(CalendarError, match="No connection to Google Calendar"):
+    with pytest.raises(CalendarError, match="Google Calendar: No connection"):
         client.events(CALENDAR, START, END, 20)
 
 
@@ -125,6 +126,7 @@ def test_from_key_file(monkeypatch: pytest.MonkeyPatch) -> None:
     read.assert_called_once_with("drive_key.json", scopes=SCOPES)
     assert client.account == ACCOUNT
     assert client.session.credentials is credentials  # type: ignore[attr-defined]
+    assert str(client.session.headers["User-Agent"]).startswith("ePiframe/")
 
 
 @pytest.mark.parametrize("content", [None, "{}", "[]", "not json"])
