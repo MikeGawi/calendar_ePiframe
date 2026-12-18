@@ -1,8 +1,10 @@
 """Calendar_ePiframe: the next events of Google Calendars in a tile (ePiframe 2.4+).
 
-The service reads the events every ``refresh_minutes`` and at midnight
-(:meth:`Plugin.refresh`) and keeps them in ``events.json``; the photo update
-draws them in the tile placed on the *Tiles* page (:meth:`Plugin.draw_tile`).
+The events are read at every photo change (``refresh_minutes=0``: when the tile
+is drawn, not more often than once a minute) or every ``refresh_minutes`` (the
+service, :meth:`Plugin.refresh`), and at midnight; they are kept in
+``events.json`` and drawn in the tile placed on the *Tiles* page
+(:meth:`Plugin.draw_tile`).
 The events of all the calendars (``calendar_id``: IDs separated with commas)
 are drawn together. When any calendar can't be read, the last events of all
 are drawn with "as of" (none goes missing without a word) and the problem is
@@ -29,10 +31,18 @@ if TYPE_CHECKING:
 
 CACHE_FILE = "events.json"
 MIDNIGHT = "0:00"  # "today" moves
+AT_PHOTO = 0  # refresh_minutes: read the events at every photo change
+FRESH = timedelta(minutes=1)  # AT_PHOTO: the events read so recently are used
+SHORTEST = 5  # refresh_minutes other than AT_PHOTO
 
 
 def _now() -> datetime:
     return datetime.now().astimezone()
+
+
+def check_refresh(value: str) -> None:
+    if AT_PHOTO < int(value) < SHORTEST:
+        raise ValueError(f"0 (at every photo change) or at least {SHORTEST}")
 
 
 class Plugin(PluginBase):
@@ -62,7 +72,12 @@ class Plugin(PluginBase):
             ConfigProperty(
                 "max_events", PropertyType.INTEGER, min_value=1, max_value=250
             ),
-            ConfigProperty("refresh_minutes", PropertyType.INTEGER, min_value=5),
+            ConfigProperty(
+                "refresh_minutes",
+                PropertyType.INTEGER,
+                min_value=AT_PHOTO,
+                check=check_refresh,
+            ),
         ]
 
     # ------------------------------------------------------------------ data
@@ -80,22 +95,32 @@ class Plugin(PluginBase):
         ids = self.config.get("calendar_id").split(",")
         return [stripped for calendar in ids if (stripped := calendar.strip())]
 
+    @property
+    def refresh_minutes(self) -> int:
+        return self.config.getint("refresh_minutes")
+
     def schedule(self) -> Schedule | None:
-        minutes = self.config.getint("refresh_minutes")
-        return Schedule(every=timedelta(minutes=minutes), at=(MIDNIGHT,))
+        if self.refresh_minutes == AT_PHOTO:
+            return Schedule(at=(MIDNIGHT,))
+        every = timedelta(minutes=self.refresh_minutes)
+        return Schedule(every=every, at=(MIDNIGHT,))
 
     def refresh(self, frame: "Frame") -> bool:
         """Read the events; return whether the tile looks different from the
         last refresh (at the start of the service: from the kept events)."""
         now = _now()
         before = self._shown if self._shown is not None else self._picture(now)
+        self._read(now)
+        self._shown = self._picture(now)
+        return self._shown != before
+
+    def _read(self, now: datetime) -> None:
+        """Read the events; an error is logged and reported."""
         try:
             self.update(now)
         except CalendarError as error:
             self.logger.error(f"Can't read the calendars: {error}")
             self.report_problem(f"Can't read the calendars: {error}")
-        self._shown = self._picture(now)
-        return self._shown != before
 
     def update(self, now: datetime) -> list[Event]:
         """Read the events of all the calendars from today on and keep them;
@@ -119,10 +144,11 @@ class Plugin(PluginBase):
         return days, self._note(fetched, now)
 
     def _note(self, fetched: datetime | None, now: datetime) -> str | None:
-        """ "as of ..." when the events are older than two refreshes."""
+        """ "as of ..." when the events are older than two refreshes (at every
+        photo change: when the last reading failed)."""
         if fetched is None:
             return None
-        late = timedelta(minutes=2 * self.config.getint("refresh_minutes"))
+        late = timedelta(minutes=2 * self.refresh_minutes) or 2 * FRESH
         if now - fetched <= late:
             return None
         return as_of_text(fetched.astimezone(), self.global_config.get("language"))
@@ -134,6 +160,10 @@ class Plugin(PluginBase):
 
     def draw_tile(self, tile: Tile) -> None:
         now = _now()
+        if self.refresh_minutes == AT_PHOTO:
+            fetched = self.cache.read()[0]
+            if fetched is None or now - fetched >= FRESH:
+                self._read(now)
         days, note = self._picture(now)
         painter = CalendarPainter(tile, now.date(), phrases(tile.language))
         painter.draw(days, note)

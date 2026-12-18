@@ -11,6 +11,7 @@ from calendar_ePiframe import _plugin
 from calendar_ePiframe._plugin import CACHE_FILE, Plugin
 from calendar_ePiframe.agenda import Cache, Event
 from calendar_ePiframe.google_calendar import CalendarClient, CalendarError
+from epiframe.config.property import ConfigError
 from epiframe.plugins.base import PluginContext
 from epiframe.plugins.problems import ProblemStore
 from epiframe.plugins.schedule import Schedule
@@ -100,8 +101,30 @@ def test_key_file(plugin: Plugin, folder: Path) -> None:
     assert Plugin(plugin.context).key_file == "own.json"
 
 
-def test_schedule(plugin: Plugin) -> None:
+def every(folder: Path, minutes: int) -> None:
+    config = folder / "config.cfg"
+    text = config.read_text().replace("refresh_minutes=0", f"refresh_minutes={minutes}")
+    config.write_text(text)
+
+
+def test_schedule(plugin: Plugin, folder: Path) -> None:
+    assert plugin.schedule() == Schedule(at=("0:00",))  # at every photo change
+
+    every(folder, 30)
+    plugin = Plugin(plugin.context)
     assert plugin.schedule() == Schedule(every=timedelta(minutes=30), at=("0:00",))
+
+
+@pytest.mark.parametrize("minutes", [0, 5])
+def test_refresh_minutes(plugin: Plugin, folder: Path, minutes: int) -> None:
+    every(folder, minutes)
+    assert Plugin(plugin.context).config.check() == []
+
+
+def test_too_short_refresh(plugin: Plugin, folder: Path) -> None:
+    every(folder, 4)
+    with pytest.raises(ConfigError, match="or at least 5"):
+        Plugin(plugin.context).config.check()
 
 
 def test_update(plugin: Plugin, client: MagicMock, folder: Path) -> None:
@@ -147,6 +170,8 @@ def test_new_events_change_the_picture(plugin: Plugin, client: MagicMock) -> Non
 def test_service_start_with_the_same_events(
     plugin: Plugin, client: MagicMock, folder: Path
 ) -> None:
+    every(folder, 30)
+    plugin = Plugin(plugin.context)
     Cache(folder / CACHE_FILE).save(NOW - timedelta(minutes=30), EVENTS)
 
     assert plugin.refresh(MagicMock()) is False
@@ -165,8 +190,11 @@ def test_calendar_that_cant_be_read(
     plugin: Plugin,
     client: MagicMock,
     now: list[datetime],
+    folder: Path,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
+    every(folder, 30)
+    plugin = Plugin(plugin.context)
     plugin.refresh(MagicMock())
     client.events.side_effect = CalendarError("Calendar not found")
 
@@ -193,6 +221,8 @@ def test_calendar_that_cant_be_read(
 
 @pytest.mark.parametrize("cached", [True, False])
 def test_draw_tile(plugin: Plugin, folder: Path, cached: bool) -> None:
+    every(folder, 30)
+    plugin = Plugin(plugin.context)
     if cached:
         Cache(folder / CACHE_FILE).save(NOW - timedelta(hours=3), EVENTS)
     image = Image.new("RGB", (320, 320), "white")
@@ -200,6 +230,43 @@ def test_draw_tile(plugin: Plugin, folder: Path, cached: bool) -> None:
     plugin.draw_tile(Tile(image, TileSize.LARGE, None, None))
 
     assert image.getcolors() != [(320 * 320, (255, 255, 255))]
+
+
+def draw(plugin: Plugin) -> None:
+    plugin.draw_tile(
+        Tile(Image.new("RGB", (320, 320), "white"), TileSize.LARGE, None, None)
+    )
+
+
+def test_tile_reads_at_every_photo_change(
+    plugin: Plugin, client: MagicMock, folder: Path, now: list[datetime]
+) -> None:
+    draw(plugin)  # nothing kept yet
+    now[0] = NOW + timedelta(seconds=59)
+    draw(plugin)  # read a moment ago (the overlays of the same photo)
+    assert client.events.call_count == 1
+
+    now[0] = NOW + timedelta(minutes=1)
+    draw(plugin)
+    assert client.events.call_count == 2
+    assert Cache(folder / CACHE_FILE).read() == (now[0], EVENTS)
+
+
+def test_tile_that_cant_read(
+    plugin: Plugin,
+    client: MagicMock,
+    now: list[datetime],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    draw(plugin)
+    client.events.side_effect = CalendarError("Calendar not found")
+    now[0] = NOW + timedelta(minutes=1)
+    assert plugin._picture(now[0])[1] is None
+
+    draw(plugin)  # the last events are drawn
+    assert "Can't read the calendars: Calendar not found" in caplog.messages
+    now[0] = NOW + timedelta(minutes=3)
+    assert plugin._picture(now[0])[1] == "as of 15 Dec 10:30"
 
 
 # ------------------------------------------------------------------- action

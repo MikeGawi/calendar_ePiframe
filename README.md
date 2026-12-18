@@ -29,11 +29,12 @@ This plugin has been created with the [ePiframe_plugin](https://github.com/MikeG
   a time; events that have ended are hidden. What doesn't fit ends with "+3 more".
 * The look follows the tile theme of ePiframe (light, dark, clear on the photo) in the colors of the display; the
   names of days and months follow `[General] language` of ePiframe (en, pl, de, fr, es, it, nl, pt, cs).
-* The calendars are read every `refresh_minutes` (30) and at midnight. A change (a new event, one that has ended, a new
-  day) is put on the photo without a new photo, within the working hours, on e-Paper not more often than
+* The calendars are read at every photo change (`refresh_minutes=0`, the default; not more often than once a minute)
+  and at midnight. With `refresh_minutes` of 5 or more they are read so often instead, and a change (a new event, one
+  that has ended, a new day) is put on the photo without a new photo, within the working hours, on e-Paper not more often than
   `overlay_interval` of ePiframe; a small change on a black and white Waveshare panel gets a partial refresh.
 * Without the internet (or when any calendar can't be read) the last events are shown, with "as of 15 Dec 18:00"
-  once they are older than two refreshes. The problem is shown at once on the *Diagnostics* page of the WebUI, in
+  once they are older than two refreshes (at every photo change: when the last reading failed). The problem is shown at once on the *Diagnostics* page of the WebUI, in
   `epiframe doctor` and in the problem entity of Home Assistant, and comes to the Telegram chat of `notify_chat_id`
   when it has lasted an hour.
 * *Tools → Refresh Calendar* in the WebUI (also `/calendar` in the Telegram bot and `/api/action=calendar`) reads
@@ -107,7 +108,7 @@ OR
 | `key_file` | empty | The service account key; empty: the key of Google Drive |
 | `horizon_days` | `14` | How many days ahead, from today (1-60) |
 | `max_events` | `20` | The most events read, of all the calendars; the tile shows as many as fit (1-250) |
-| `refresh_minutes` | `30` | How often the calendars are read (also at midnight), at least 5 |
+| `refresh_minutes` | `0` | `0`: the calendars are read at every photo change; else every this many minutes, at least 5 (also at midnight) |
 
 Check the configuration with `epiframe check-config`, restart the ePiframe service (*Tools - Restart Service* in the
 WebUI or `sudo systemctl restart ePiframe`) and place the tile on the *Tiles* page.
