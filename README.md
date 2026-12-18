@@ -64,7 +64,9 @@ list: that is why the IDs are needed.
 
 ## Installation
 
-On working ePiframe:
+On ePiframe 2.4 or newer: *Plugins - Install* in the WebUI, then restart the service (*Tools - Restart Service*).
+
+By hand, on working ePiframe:
 
 * Clone to ePiframe plugins path:
 	```
