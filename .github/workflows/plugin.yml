@@ -21,7 +21,6 @@ jobs:
     uses: MikeGawi/ePiframe_plugin/.github/workflows/plugin-ci.yml@master
     with:
       plugin: calendar_ePiframe
-      # the ePiframe the plugin is checked with (v2.4 until ePiframe 2.4 is released)
-      epiframe-ref: v2.4
+      epiframe-ref: master  # the ePiframe the plugin is checked with: the latest release
     permissions:
       contents: write  # the badges branch
