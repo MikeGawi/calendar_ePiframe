@@ -31,7 +31,7 @@ This plugin has been created with the [ePiframe_plugin](https://github.com/MikeG
   names of days and months follow `[General] language` of ePiframe (en, pl, de, fr, es, it, nl, pt, cs).
 * The calendars are read at every photo change (`refresh_minutes=0`, the default; not more often than once a minute)
   and at midnight. With `refresh_minutes` of 5 or more they are read so often instead, and a change (a new event, one
-  that has ended, a new day) is put on the photo without a new photo, within the working hours, on e-Paper not more often than
+  that has ended, a new day) is put on the photo without a new photo, within the working hours, not more often than
   `overlay_interval` of ePiframe; a small change on a black and white Waveshare panel gets a partial refresh.
 * Without the internet (or when any calendar can't be read) the last events are shown, with "as of 15 Dec 18:00"
   once they are older than two refreshes (at every photo change: when the last reading failed). The problem is shown at once on the *Diagnostics* page of the WebUI, in
