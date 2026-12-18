@@ -1,0 +1,7 @@
+__pycache__/
+/.idea/*
+/events.json
+/.coverage
+/.pytest_cache/
+/.ruff_cache/
+/.mypy_cache/
