@@ -1,0 +1,36 @@
+[General]
+
+# Enable the plugin.
+# Default: 0 (off)
+is_enabled=0
+
+# The ID of the Google Calendar: Google Calendar -> Settings and sharing of the calendar
+# -> Integrate calendar -> Calendar ID (e.g. the Gmail address of your own calendar).
+# Several calendars (also of other Google accounts): IDs separated with commas, e.g.
+# you@gmail.com,family01234@group.calendar.google.com; their events are shown together.
+# Share each calendar with the e-mail of the service account ("See all event details").
+# Default: empty
+calendar_id=
+
+# Path and name of the service account key file (JSON) with the Google Calendar API on
+# in its Cloud project. Keep it private.
+# Empty: the key of Google Drive (drive_key_file of ePiframe).
+# Default: empty
+key_file=
+
+# How many days ahead to show, from today.
+# Value from 1 to 60.
+# Default: 14
+horizon_days=14
+
+# The most events read (of all the calendars together); the tile shows as many as fit.
+# Value from 1 to 250.
+# Default: 20
+max_events=20
+
+# Read the calendar every this many minutes (and at midnight). A change of the events
+# is shown on the photo within the working hours, on e-Paper not more often than
+# overlay_interval of ePiframe.
+# Value >= 5.
+# Default: 30
+refresh_minutes=30

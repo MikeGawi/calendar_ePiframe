@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # the ePiframe the plugin is checked with (v2.4 until ePiframe 2.4 is released)
+  EPIFRAME_REF: v2.4
+
+jobs:
+  check:
+    name: ruff, mypy, pytest (Python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # 3.11 = Raspberry Pi OS Bookworm, 3.13 = Trixie
+        python: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: MikeGawi/ePiframe
+          ref: ${{ env.EPIFRAME_REF }}
+          path: epiframe
+      - uses: actions/checkout@v7
+        with:
+          path: epiframe/plugins/calendar_ePiframe
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          python-version: ${{ matrix.python }}
+      - name: ePiframe environment
+        working-directory: epiframe
+        run: uv sync --locked
+      - name: ruff
+        working-directory: epiframe/plugins/calendar_ePiframe
+        run: |
+          uv run --project ../.. --frozen ruff check .
+          uv run --project ../.. --frozen ruff format --check .
+      - name: mypy
+        working-directory: epiframe/plugins
+        run: uv run --project .. --frozen mypy --config-file calendar_ePiframe/pyproject.toml -p calendar_ePiframe
+      - name: pytest with branch coverage
+        working-directory: epiframe/plugins/calendar_ePiframe
+        run: uv run --project ../.. --frozen pytest --cov
