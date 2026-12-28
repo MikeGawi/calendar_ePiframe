@@ -2,7 +2,10 @@
 
 - ``small``: today; ``wide``: today and tomorrow side by side;
 - ``large`` and a column strip: the agenda, day after day;
-- a row strip (top, bottom): the days of the agenda side by side.
+- a row strip (top, bottom): the days of the agenda side by side;
+- ``cells`` (any rectangle, ePiframe 2.6): one column of cells is the agenda,
+  more columns show as many days of the agenda side by side, each as long as the
+  rows allow.
 
 A day starts with its header ("Today, 15 Dec"; today inverted), then its events
 ("9:00 Dentist", all-day ones without the time). What doesn't fit ends with
@@ -50,7 +53,7 @@ def text_size(tile: Tile) -> int:
     if tile.size is TileSize.STRIP:
         cell = min(tile.width, tile.height)
     else:
-        columns, rows = tile.size.cells
+        columns, rows = tile.cells
         cell = min(tile.width // columns, tile.height // rows)
     return max(MIN_SIZE, MIN_TEXT, round(cell * TEXT))
 
@@ -136,6 +139,8 @@ class CalendarPainter:
         if tile.size is TileSize.STRIP and tile.edge in (Edge.TOP, Edge.BOTTOM):
             count = max(1, tile.width // (2 * tile.height))
             return days[:count]
+        if tile.size is TileSize.CELLS and tile.cells[0] > 1:
+            return days[: tile.cells[0]]
         return None
 
     @staticmethod

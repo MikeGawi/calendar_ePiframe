@@ -76,7 +76,7 @@ def test_plugin_checks(make_plugin: MakePlugin, make_tile: MakeTile) -> None:
 
 
 def test_metadata(plugin: Plugin) -> None:
-    assert plugin.requires == "2.4"
+    assert plugin.requires == "2.6"
     assert plugin.tile_sizes() == list(TileSize)
     hooks = ["schedule", "refresh", "tile_sizes", "draw_tile", "add_action"]
     assert all(plugin.implements(hook) for hook in hooks)

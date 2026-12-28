@@ -34,10 +34,12 @@ def tile(
     *,
     theme: ThemeName = ThemeName.LIGHT,
     language: str = "en",
+    cells: tuple[int, int] = (0, 0),
 ) -> Tile:
     image = Image.new("RGB", (width, height), (90, 160, 200))
     palette = Palette((200, 30, 30), None)
-    return Tile(image, size, edge, None, Theme.make(theme, palette), language)
+    theme_of = Theme.make(theme, palette)
+    return Tile(image, size, edge, None, theme_of, language, cells=cells)
 
 
 # ------------------------------------------------------------------- texts
@@ -52,6 +54,8 @@ def tile(
         (tile(TileSize.STRIP, 160, 480, Edge.LEFT), 19),
         (tile(TileSize.STRIP, 800, 160, Edge.TOP), 19),
         (tile(TileSize.SMALL, 48, 48), 16),
+        (tile(TileSize.CELLS, 480, 320, cells=(3, 2)), 19),
+        (tile(TileSize.CELLS, 160, 480, cells=(1, 3)), 19),
     ],
 )
 def test_text_size(made: Tile, size: int) -> None:
@@ -197,6 +201,37 @@ def test_narrow_row_strip_shows_one_day(lines: list[str]) -> None:
     painter.draw(DAYS)
 
     assert lines == ["Birthday", "17:00", "Swimming"]
+
+
+def test_cells_show_a_day_in_each_column(lines: list[str]) -> None:
+    made = tile(TileSize.CELLS, 480, 320, cells=(3, 2))
+
+    CalendarPainter(made, TODAY, EN).draw(DAYS)
+
+    assert lines == [
+        "Birthday",
+        "17:00",
+        "Swimming",
+        "Thursday, 17 Dec",
+        "8:00",
+        "Car service",
+    ]
+
+
+def test_one_column_of_cells_is_the_agenda(lines: list[str]) -> None:
+    made = tile(TileSize.CELLS, 160, 480, cells=(1, 3))
+
+    CalendarPainter(made, TODAY, EN).draw(DAYS)
+
+    # the agenda day after day, the headers as short as the column needs
+    assert lines == [
+        "Birthday",
+        "17:00",
+        "Swimming",
+        "Thu, 17 Dec",
+        "8:00",
+        "Car service",
+    ]
 
 
 def test_column_strip_shows_the_agenda(lines: list[str]) -> None:

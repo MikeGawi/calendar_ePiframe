@@ -10,7 +10,8 @@ This plugin has been created with the [ePiframe_plugin](https://github.com/MikeG
 
 ## Requirements
 
-* [ePiframe](https://github.com/MikeGawi/ePiframe) 2.4 or newer (tiles and schedules). An older ePiframe doesn't
+* [ePiframe](https://github.com/MikeGawi/ePiframe) 2.6 or newer (tiles of any cells; 2.4 and 2.5: the plugin's
+  earlier version). An older ePiframe doesn't
   load the plugin and says so in the log and on the *Plugins* page.
 * A Google Cloud service account key with the Google Calendar API on: the key of the ePiframe
   [Google Drive Source](https://github.com/MikeGawi/ePiframe/blob/master/INSTALL.md#google-drive-source) can be used.
@@ -24,7 +25,9 @@ This plugin has been created with the [ePiframe_plugin](https://github.com/MikeG
   * *wide*: today and tomorrow side by side;
   * *large*: the agenda, day after day;
   * *strip*: a whole edge, the photo fits into the rest; at the left or right the agenda, at the top or bottom the
-    days side by side.
+    days side by side;
+  * *cells*: any rectangle of cells (e.g. 3x2): one column is the agenda, more columns show as many days side by
+    side, each with as many events as the rows allow.
 * Today comes first (inverted), then only the days with events. All-day events are at the top of their day, without
   a time; events that have ended are hidden. What doesn't fit ends with "+3 more".
 * The look follows the tile theme of ePiframe (light, dark, clear on the photo) in the colors of the display; the
