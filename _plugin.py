@@ -51,7 +51,7 @@ class Plugin(PluginBase):
     description = "The next events of Google Calendars in a tile"
     site = "https://github.com/MikeGawi/calendar_ePiframe"
     info = "Google Calendar API with a service account key, LGPL-2.1"
-    requires = "2.4"
+    requires = "2.6"  # the tile of any cells
     # what the tile showed at the last refresh
     _shown: tuple[list[Day], str | None] | None = None
 
@@ -156,7 +156,13 @@ class Plugin(PluginBase):
     # ------------------------------------------------------------------- tile
 
     def tile_sizes(self) -> list[TileSize]:
-        return [TileSize.SMALL, TileSize.WIDE, TileSize.LARGE, TileSize.STRIP]
+        return [
+            TileSize.SMALL,
+            TileSize.WIDE,
+            TileSize.LARGE,
+            TileSize.STRIP,
+            TileSize.CELLS,
+        ]
 
     def draw_tile(self, tile: Tile) -> None:
         now = _now()
